@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MaterialController;
+use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ScheduleController;
 use Illuminate\Support\Facades\Route;
@@ -18,9 +19,9 @@ Route::middleware(['auth', 'role:asprak'])->prefix('asprak')->name('asprak.')->g
     Route::get('/jadwal', [ScheduleController::class, 'asprakIndex'])->name('jadwal');
     Route::get('/rps', [MaterialController::class, 'asprakIndex'])->name('rps');
 
-    // Riwayat & Berita Acara
+    // Riwayat, Berita Acara & Export PDF
     Route::get('/riwayat', [ReportController::class, 'asprakIndex'])->name('riwayat');
-    Route::get('/riwayat/pdf', fn() => 'Export PDF Asprak (Day 7)')->name('riwayat.pdf');
+    Route::get('/riwayat/pdf', [MonitoringController::class, 'exportPdf'])->name('riwayat.pdf');
     Route::get('/berita-acara/{report}', [ReportController::class, 'edit'])->name('berita-acara.edit');
     Route::put('/berita-acara/{report}', [ReportController::class, 'update'])->name('berita-acara.update');
 });
@@ -31,7 +32,11 @@ Route::middleware(['auth', 'role:dosen'])->prefix('dosen')->name('dosen.')->grou
     Route::get('/jadwal', [ScheduleController::class, 'dosenIndex'])->name('jadwal');
     Route::post('/jadwal', [ScheduleController::class, 'dosenStore'])->name('jadwal.store');
     Route::put('/jadwal/{schedule}', [ScheduleController::class, 'dosenUpdate'])->name('jadwal.update');
-    Route::get('/monitoring', fn() => 'Halaman Monitoring Dosen (Day 7)')->name('monitoring');
+
+    // Monitoring & Export PDF
+    Route::get('/monitoring', [MonitoringController::class, 'dosenIndex'])->name('monitoring');
+    Route::get('/monitoring/pdf', [MonitoringController::class, 'exportPdf'])->name('monitoring.pdf');
+    Route::get('/monitoring/{report}', [MonitoringController::class, 'show'])->name('monitoring.show');
 });
 
 // Route Koordinator Asprak
@@ -39,7 +44,11 @@ Route::middleware(['auth', 'role:koor_asprak'])->prefix('koor')->name('koor.')->
     Route::get('/dashboard', [DashboardController::class, 'koor'])->name('dashboard');
     Route::get('/jadwal', [ScheduleController::class, 'koorIndex'])->name('jadwal');
     Route::put('/jadwal/{schedule}', [ScheduleController::class, 'koorUpdate'])->name('jadwal.update');
-    Route::get('/monitoring', fn() => 'Halaman Monitoring Koor Asprak (Day 7)')->name('monitoring');
+
+    // Monitoring & Export PDF
+    Route::get('/monitoring', [MonitoringController::class, 'koorIndex'])->name('monitoring');
+    Route::get('/monitoring/pdf', [MonitoringController::class, 'exportPdf'])->name('monitoring.pdf');
+    Route::get('/monitoring/{report}', [MonitoringController::class, 'show'])->name('monitoring.show');
 
     // Kelola RPS & Bahan Ajar
     Route::get('/rps', [MaterialController::class, 'koorIndex'])->name('rps');
