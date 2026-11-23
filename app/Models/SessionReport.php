@@ -7,8 +7,21 @@ use Illuminate\Database\Eloquent\Model;
 class SessionReport extends Model
 {
     protected $fillable = [
-        'schedule_id', 'material_id', 'session_date', 'present_asprak',
-        'notes_for_dosen', 'issues', 'is_read_by_dosen', 'status'
+        'schedule_id',
+        'material_id',
+        'session_date',
+        'present_asprak',
+        'notes_for_dosen',
+        'issues',
+        'dosen_feedback',
+        'is_read_by_dosen',
+        'status',
+        'is_exam_session',
+    ];
+
+    protected $casts = [
+        'is_read_by_dosen' => 'boolean',
+        'is_exam_session'  => 'boolean',
     ];
 
     public function schedule()
@@ -24,5 +37,11 @@ class SessionReport extends Model
     public function attendances()
     {
         return $this->hasMany(Attendance::class, 'report_id');
+    }
+
+    public function proctors()
+    {
+        return $this->belongsToMany(User::class, 'report_proctors', 'report_id', 'user_id')
+            ->withTimestamps();
     }
 }

@@ -6,6 +6,12 @@
 @section('content')
 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-7">
 
+    @if(session('success'))
+        <div class="mb-5 p-3.5 rounded-xl bg-green-50 border border-green-200 text-green-700 text-xs font-semibold">
+            {{ session('success') }}
+        </div>
+    @endif
+
     <!-- Banner Pekan & Tombol Kembali -->
     <div class="bg-[#08244B] rounded-2xl px-7 py-4 mb-7 flex flex-wrap items-center justify-between gap-4 text-white shadow">
         <h2 class="text-sm md:text-base font-extrabold">
@@ -80,7 +86,7 @@
         </table>
     </div>
 
-    <!-- Catatan untuk Dosen & Kendala Praktikum -->
+    <!-- Catatan Asprak, Kendala, dan Feedback Dosen -->
     <div class="space-y-4 text-xs">
         <div>
             <p class="font-extrabold text-[#08244B] mb-1">Catatan untuk Dosen:</p>
@@ -95,6 +101,33 @@
                 {{ $report->issues ?: 'Tidak ada kendala.' }}
             </div>
         </div>
+
+        <!-- Form Feedback Khusus Dosen -->
+        @if(auth()->user()->role === 'dosen')
+            <form action="{{ route('dosen.monitoring.feedback', $report->id) }}" method="POST"
+                  class="pt-3 border-t border-slate-200">
+                @csrf
+                <label for="dosen_feedback" class="block font-extrabold text-[#08244B] mb-1.5">
+                    Berikan Feedback / Balasan untuk Asisten Praktikum:
+                </label>
+                <textarea id="dosen_feedback" name="dosen_feedback" rows="3" required
+                          placeholder="Tuliskan tanggapan atau arahan untuk asisten praktikum..."
+                          class="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-800 focus:outline-none focus:border-[#08244B]">{{ old('dosen_feedback', $report->dosen_feedback) }}</textarea>
+                <div class="mt-2.5 flex justify-end">
+                    <button type="submit"
+                            class="px-6 py-2 rounded-xl bg-[#08244B] hover:bg-[#0d3366] text-white text-xs font-bold shadow transition cursor-pointer">
+                        Kirim Feedback
+                    </button>
+                </div>
+            </form>
+        @elseif($report->dosen_feedback)
+            <div class="pt-3 border-t border-slate-200">
+                <p class="font-extrabold text-[#08244B] mb-1">Feedback dari Dosen:</p>
+                <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 text-[#08244B] font-medium">
+                    {{ $report->dosen_feedback }}
+                </div>
+            </div>
+        @endif
     </div>
 
 </div>

@@ -12,9 +12,16 @@
 
         <!-- Banner Pekan & Tombol Kirim -->
         <div class="bg-[#08244B] rounded-2xl px-7 py-4 mb-7 flex flex-wrap items-center justify-between gap-4 text-white shadow">
-            <h2 class="text-sm md:text-base font-extrabold">
-                Pekan {{ $report->material->week_number }}: {{ $report->material->topic }}
-            </h2>
+            <div>
+                <h2 class="text-sm md:text-base font-extrabold">
+                    Pekan {{ $report->material->week_number }}: {{ $report->material->topic }} ({{ $report->schedule->class_name }})
+                </h2>
+                @if($report->is_exam_session)
+                    <span class="inline-block mt-1 px-2.5 py-0.5 rounded bg-[#F97316] text-white text-[10px] font-bold">
+                        Tugas Pengawas UTP / UAP
+                    </span>
+                @endif
+            </div>
 
             <button type="submit"
                     class="px-8 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#08244B] text-xs font-extrabold shadow transition cursor-pointer">
@@ -38,18 +45,22 @@
                             @endif
                         @endforeach
                     @else
-                        <p class="text-slate-400 italic">Belum ada asisten praktikum yang dicatat hadir (Klik Edit untuk mengisi).</p>
+                        <p class="text-slate-400 italic">Belum ada asisten praktikum / pengawas yang dicatat hadir (Klik Edit untuk mengisi).</p>
                     @endif
                 </div>
 
                 <!-- Input Textarea Tersembunyi yang Muncul Saat Tombol Edit Ditekan -->
                 <div id="asprakEditBox" class="hidden mt-2">
                     <label class="block font-bold text-[#08244B] mb-1">
-                        Tuliskan Nama Asisten Praktikum yang Hadir (1 baris per asisten, misal: Nama (NIM)):
+                        Tuliskan Nama Asisten Praktikum / Pengawas yang Hadir (1 baris per asisten, misal: Nama (NIM)):
                     </label>
                     @php
-                        $asprakPlaceholder = $report->schedule->aspraks->count() > 0
-                            ? "Contoh:\n" . $report->schedule->aspraks->map(fn($a) => $a->name . ' (' . $a->nim_nip . ')')->join("\n")
+                        $assignedList = ($report->is_exam_session && $report->proctors->count() > 0)
+                            ? $report->proctors
+                            : $report->schedule->aspraks;
+
+                        $asprakPlaceholder = $assignedList->count() > 0
+                            ? "Contoh:\n" . $assignedList->map(fn($a) => $a->name . ' (' . $a->nim_nip . ')')->join("\n")
                             : "Contoh:\nNama Asisten Praktikum (NIM)";
                     @endphp
                     <textarea name="present_asprak" id="present_asprak_input" rows="3"
@@ -122,7 +133,7 @@
             </table>
         </div>
 
-        <!-- Catatan untuk Dosen & Kendala Praktikum -->
+        <!-- Catatan untuk Dosen, Kendala Praktikum & Feedback dari Dosen -->
         <div class="space-y-5 text-xs">
             <div>
                 <label for="notes_for_dosen" class="block font-extrabold text-[#08244B] mb-1.5">
@@ -141,6 +152,17 @@
                           placeholder="Tinggalkan catatan disini"
                           class="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-800 focus:outline-none focus:border-[#08244B]">{{ old('issues', $report->issues) }}</textarea>
             </div>
+
+            @if($report->dosen_feedback)
+                <div class="pt-2">
+                    <p class="font-extrabold text-[#08244B] mb-1.5">
+                        💬 Feedback / Balasan dari Dosen:
+                    </p>
+                    <div class="p-4 rounded-xl bg-sky-50 border border-sky-200 text-[#08244B] font-medium leading-relaxed">
+                        {{ $report->dosen_feedback }}
+                    </div>
+                </div>
+            @endif
         </div>
 
     </div>
@@ -163,7 +185,7 @@
                     `<p>Asisten Praktikum ${i + 1}: <span class="font-normal">${line.trim()}</span></p>`
                 ).join('');
             } else {
-                displayBox.innerHTML = `<p class="text-slate-400 italic">Belum ada asisten praktikum yang dicatat hadir (Klik Edit untuk mengisi).</p>`;
+                displayBox.innerHTML = `<p class="text-slate-400 italic">Belum ada asisten praktikum / pengawas yang dicatat hadir (Klik Edit untuk mengisi).</p>`;
             }
             editBox.classList.add('hidden');
             displayBox.classList.remove('hidden');

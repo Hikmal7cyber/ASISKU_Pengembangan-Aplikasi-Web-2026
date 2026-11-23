@@ -33,10 +33,11 @@ Route::middleware(['auth', 'role:dosen'])->prefix('dosen')->name('dosen.')->grou
     Route::post('/jadwal', [ScheduleController::class, 'dosenStore'])->name('jadwal.store');
     Route::put('/jadwal/{schedule}', [ScheduleController::class, 'dosenUpdate'])->name('jadwal.update');
 
-    // Monitoring & Export PDF
+    // Monitoring, Feedback & Export PDF
     Route::get('/monitoring', [MonitoringController::class, 'dosenIndex'])->name('monitoring');
     Route::get('/monitoring/pdf', [MonitoringController::class, 'exportPdf'])->name('monitoring.pdf');
     Route::get('/monitoring/{report}', [MonitoringController::class, 'show'])->name('monitoring.show');
+    Route::post('/monitoring/{report}/feedback', [MonitoringController::class, 'storeFeedback'])->name('monitoring.feedback');
 });
 
 // Route Koordinator Asprak
@@ -45,8 +46,9 @@ Route::middleware(['auth', 'role:koor_asprak'])->prefix('koor')->name('koor.')->
     Route::get('/jadwal', [ScheduleController::class, 'koorIndex'])->name('jadwal');
     Route::put('/jadwal/{schedule}', [ScheduleController::class, 'koorUpdate'])->name('jadwal.update');
 
-    // Monitoring & Export PDF
+    // Monitoring, Acak Pengawas UTP/UAP & Export PDF
     Route::get('/monitoring', [MonitoringController::class, 'koorIndex'])->name('monitoring');
+    Route::post('/monitoring/randomize', [MonitoringController::class, 'randomizeExamProctors'])->name('monitoring.randomize');
     Route::get('/monitoring/pdf', [MonitoringController::class, 'exportPdf'])->name('monitoring.pdf');
     Route::get('/monitoring/{report}', [MonitoringController::class, 'show'])->name('monitoring.show');
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\Course;
+use App\Models\CourseSchedule;
 use App\Models\SessionReport;
 use App\Models\Student;
 use App\Models\WeeklyMaterial;
@@ -17,12 +18,11 @@ class ReportController extends Controller
     public function asprakIndex(Request $request)
     {
         $user = Auth::user();
-        $courses = $user->schedulesAsAsprak()
-            ->with('course')
-            ->get()
-            ->pluck('course')
-            ->unique('id')
-            ->values();
+
+        // Gabungkan mata kuliah dari jadwal mengajar reguler & jadwal pengawas UTP/UAP
+        $regularCourses = $user->schedulesAsAsprak()->with('course')->get()->pluck('course');
+        $proctorCourses = $user->proctoredReports()->with('schedule.course')->get()->pluck('schedule.course');
+        $courses = $regularCourses->merge($proctorCourses)->filter()->unique('id')->values();
 
         $selectedCourseId = $request->query('course_id');
         $selectedCourse = null;
@@ -33,17 +33,13 @@ class ReportController extends Controller
         if ($selectedCourseId) {
             $selectedCourse = Course::find($selectedCourseId);
 
-            // Ambil jadwal asprak pada mata kuliah yang dipilih
-            $schedules = $user->schedulesAsAsprak()
-                ->where('course_id', $selectedCourseId)
-                ->get();
-
-            // Sinkronisasi otomatis: pastikan setiap materi pekanan punya baris report untuk jadwal ini
+            // Sinkronisasi seluruh jadwal mata kuliah tersebut dengan materi pekanan
+            $allCourseSchedules = CourseSchedule::where('course_id', $selectedCourseId)->get();
             $materials = WeeklyMaterial::where('course_id', $selectedCourseId)
                 ->orderBy('week_number')
                 ->get();
 
-            foreach ($schedules as $sch) {
+            foreach ($allCourseSchedules as $sch) {
                 foreach ($materials as $mat) {
                     SessionReport::firstOrCreate(
                         [
@@ -58,10 +54,31 @@ class ReportController extends Controller
                 }
             }
 
-            $reports = SessionReport::with(['schedule.course', 'material'])
-                ->whereIn('schedule_id', $schedules->pluck('id'))
+            // Jadwal reguler milik asprak ini
+            $myRegularScheduleIds = $user->schedulesAsAsprak()
+                ->where('course_id', $selectedCourseId)
+                ->pluck('course_schedules.id');
+
+            // Laporan sesi UTP/UAP di mana asprak ini ditunjuk sebagai pengawas acak
+            $myProctoredReportIds = $user->proctoredReports()
+                ->whereHas('schedule', fn($q) => $q->where('course_id', $selectedCourseId))
+                ->pluck('session_reports.id');
+
+            $reports = SessionReport::with(['schedule.course', 'material', 'proctors'])
+                ->where(function ($query) use ($myRegularScheduleIds, $myProctoredReportIds) {
+                    // Tampilkan jadwal reguler (kecuali jika sesi itu sudah dialihkan ke pengawas UTP/UAP lain)
+                    $query->where(function ($q) use ($myRegularScheduleIds) {
+                        $q->whereIn('schedule_id', $myRegularScheduleIds)
+                          ->where('is_exam_session', false);
+                    })
+                    // Atau tampilkan sesi UTP/UAP yang ditugaskan kepada asprak ini
+                    ->orWhereIn('id', $myProctoredReportIds);
+                })
                 ->get()
-                ->sortBy(fn($r) => $r->material->week_number);
+                ->sortBy([
+                    fn($a, $b) => $a->material->week_number <=> $b->material->week_number,
+                    fn($a, $b) => $a->schedule->class_name <=> $b->schedule->class_name,
+                ]);
         }
 
         return view('asprak.riwayat', compact(
@@ -77,9 +94,8 @@ class ReportController extends Controller
     // 2. Halaman Formulir Berita Acara & Absensi
     public function edit(SessionReport $report)
     {
-        $report->load(['schedule.course', 'schedule.aspraks', 'material', 'attendances.student']);
+        $report->load(['schedule.course', 'schedule.aspraks', 'proctors', 'material', 'attendances.student']);
 
-        // Pastikan seluruh mahasiswa di kelas tersebut terdaftar pada presensi laporan ini
         $students = Student::where('class_name', $report->schedule->class_name)
             ->orderBy('nim')
             ->get();
@@ -98,7 +114,6 @@ class ReportController extends Controller
 
         $report->load(['attendances.student']);
 
-        // Hitung persentase kehadiran individu berdasarkan seluruh sesi 'saved' pada kelas ini
         $savedReportIds = SessionReport::where('schedule_id', $report->schedule_id)
             ->where('status', 'saved')
             ->pluck('id');
@@ -133,14 +148,12 @@ class ReportController extends Controller
             'attendances.*'   => 'in:H,S,I,A',
         ]);
 
-        // Update status kehadiran setiap praktikan
         foreach ($validated['attendances'] as $attendanceId => $status) {
             Attendance::where('id', $attendanceId)
                 ->where('report_id', $report->id)
                 ->update(['status' => $status]);
         }
 
-        // Jika ada catatan untuk dosen, tandai belum dibaca agar muncul notif merah di dashboard Dosen/Koor
         $hasNotes = !empty(trim($validated['notes_for_dosen'] ?? ''));
 
         $report->update([

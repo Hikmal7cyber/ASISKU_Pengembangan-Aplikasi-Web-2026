@@ -33,4 +33,10 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(CourseSchedule::class, 'schedule_aspraks', 'user_id', 'schedule_id');
     }
+
+    public function proctoredReports()
+    {
+        return $this->belongsToMany(SessionReport::class, 'report_proctors', 'user_id', 'report_id')
+            ->withTimestamps();
+    }
 }

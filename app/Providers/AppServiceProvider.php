@@ -30,7 +30,13 @@ class AppServiceProvider extends ServiceProvider
 
             if ($user->role === 'asprak') {
                 $scheduleIds = $user->schedulesAsAsprak()->pluck('course_schedules.id');
-                $badgeCount = SessionReport::whereIn('schedule_id', $scheduleIds)
+                $proctoredIds = $user->proctoredReports()->pluck('session_reports.id');
+
+                $badgeCount = SessionReport::where(function ($query) use ($scheduleIds, $proctoredIds) {
+                        $query->where(function ($q) use ($scheduleIds) {
+                            $q->whereIn('schedule_id', $scheduleIds)->where('is_exam_session', false);
+                        })->orWhereIn('id', $proctoredIds);
+                    })
                     ->where('status', 'pending')
                     ->where(function ($q) use ($now, $currentTime) {
                         $q->whereDate('session_date', '<', $now->toDateString())

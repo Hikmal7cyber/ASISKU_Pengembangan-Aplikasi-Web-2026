@@ -6,8 +6,20 @@
 @section('content')
 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-7">
 
-    <!-- Dropdown Sortir Mata Kuliah -->
-    <div class="mb-6">
+    @if(session('success'))
+        <div class="mb-5 p-3.5 rounded-xl bg-green-50 border border-green-200 text-green-700 text-xs font-semibold">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-semibold">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    <!-- Dropdown Sortir Mata Kuliah & Tombol Acak Pengawas UTP/UAP -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
         <form method="GET" action="{{ route('koor.monitoring') }}" class="w-full max-w-xs">
             <select name="course_id" onchange="this.form.submit()"
                     class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:border-[#08244B]">
@@ -19,6 +31,13 @@
                 @endforeach
             </select>
         </form>
+
+        @if($selectedCourseId && $selectedCourse)
+            <button type="button" onclick="document.getElementById('modalRandomPengawas').classList.remove('hidden')"
+                    class="px-5 py-2.5 rounded-xl bg-[#F97316] hover:bg-orange-600 text-white text-xs font-bold shadow transition cursor-pointer">
+                Acak Pengawas UTP/UAP
+            </button>
+        @endif
     </div>
 
     @if(!$selectedCourseId || !$selectedCourse)
@@ -45,7 +64,7 @@
                     <tr class="bg-slate-300 text-slate-800 font-bold">
                         <th class="border border-slate-400 py-3 px-3 w-16">Pekan</th>
                         <th class="border border-slate-400 py-3 px-4">Mata Kuliah</th>
-                        <th class="border border-slate-400 py-3 px-4">Materi</th>
+                        <th class="border border-slate-400 py-3 px-4">Materi & Pengawas</th>
                         <th class="border border-slate-400 py-3 px-3 w-24">Kelas</th>
                         <th class="border border-slate-400 py-3 px-4 w-36">Berita Acara</th>
                         <th class="border border-slate-400 py-3 px-4 w-32">AKSI</th>
@@ -63,7 +82,14 @@
                         <tr class="{{ $isMissed ? 'bg-red-700 text-white font-semibold' : 'bg-white text-slate-800' }}">
                             <td class="border border-slate-400 py-3 px-3 font-semibold">{{ $rep->material->week_number }}</td>
                             <td class="border border-slate-400 py-3 px-4">{{ $selectedCourse->name }}</td>
-                            <td class="border border-slate-400 py-3 px-4">{{ $rep->material->topic }}</td>
+                            <td class="border border-slate-400 py-3 px-4">
+                                <div>{{ $rep->material->topic }}</div>
+                                @if($rep->is_exam_session && $rep->proctors->count() > 0)
+                                    <div class="mt-1 inline-block px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">
+                                        Pengawas Ujian: {{ $rep->proctors->pluck('name')->join(', ') }}
+                                    </div>
+                                @endif
+                            </td>
                             <td class="border border-slate-400 py-3 px-3">{{ $rep->schedule->class_name }}</td>
                             <td class="border border-slate-400 py-3 px-4 font-bold">
                                 @if($rep->status === 'saved')
@@ -95,6 +121,43 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+
+        <!-- MODAL ACAK PENGAWAS UTP / UAP -->
+        <div id="modalRandomPengawas" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+                <h3 class="text-base font-extrabold text-[#08244B] mb-2">Acak Pengawas UTP / UAP</h3>
+                <p class="text-[11px] text-slate-500 mb-4">
+                    Sistem akan mengacak seluruh asisten praktikum mata kuliah <strong>{{ $selectedCourse->name }}</strong> untuk mengawas lintas kelas pada pekan ujian yang dipilih.
+                </p>
+
+                <form action="{{ route('koor.monitoring.randomize') }}" method="POST" class="space-y-4 text-xs">
+                    @csrf
+                    <input type="hidden" name="course_id" value="{{ $selectedCourse->id }}">
+
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Pilih Pekan / Sesi Ujian (UTP/UAP)</label>
+                        <select name="material_id" required class="w-full px-3 py-2 rounded-lg border border-slate-300">
+                            @foreach($materials as $mat)
+                                <option value="{{ $mat->id }}">Pekan {{ $mat->week_number }} - {{ $mat->topic }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Jumlah Pengawas per Kelas</label>
+                        <input type="number" name="proctors_per_room" value="1" min="1" max="5" required
+                               class="w-full px-3 py-2 rounded-lg border border-slate-300">
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="document.getElementById('modalRandomPengawas').classList.add('hidden')"
+                                class="px-4 py-2 rounded-lg bg-slate-200 text-slate-700 font-bold cursor-pointer">Batal</button>
+                        <button type="submit"
+                                class="px-4 py-2 rounded-lg bg-[#F97316] text-white font-bold cursor-pointer">Acak Sekarang</button>
+                    </div>
+                </form>
+            </div>
         </div>
     @endif
 
