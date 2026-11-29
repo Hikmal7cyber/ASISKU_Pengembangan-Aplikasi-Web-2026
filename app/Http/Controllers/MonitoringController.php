@@ -49,14 +49,14 @@ class MonitoringController extends Controller
         ));
     }
 
-    // 2. Halaman Monitoring untuk Koordinator Asprak (Dilengkapi Pengacakan Pengawas UTP/UAP)
+    // 2. Halaman Monitoring untuk Koordinator Asprak
     public function koorIndex(Request $request)
     {
         $courses = Course::all();
         $selectedCourseId = $request->query('course_id');
         $selectedCourse = null;
         $reports = collect();
-        $materials = collect();
+        $examMaterials = collect();
         $now = Carbon::now('Asia/Jakarta');
         $currentTime = $now->format('H:i:s');
 
@@ -67,7 +67,11 @@ class MonitoringController extends Controller
                 ->orderBy('week_number')
                 ->get();
 
-            // Pastikan setiap kelas & pekan sudah memiliki baris report
+            // Filter hanya materi yang mengandung keterangan UTP atau UAP
+            $examMaterials = $materials->filter(function ($mat) {
+                return stripos($mat->topic, 'UTP') !== false || stripos($mat->topic, 'UAP') !== false;
+            })->values();
+
             foreach ($schedules as $sch) {
                 foreach ($materials as $mat) {
                     SessionReport::firstOrCreate(
@@ -97,40 +101,86 @@ class MonitoringController extends Controller
             'selectedCourseId',
             'selectedCourse',
             'reports',
-            'materials',
+            'examMaterials',
             'now',
             'currentTime'
         ));
     }
 
-    // Acak Pengawas UTP/UAP oleh Co. Asprak
+    // Acak Pengawas UTP/UAP (Partner Tetap, 1 Tim = 1 Kelas, Ruangan G1.1 - G1.6 Ikut Diacak)
     public function randomizeExamProctors(Request $request)
     {
         $validated = $request->validate([
-            'course_id'         => 'required|exists:courses,id',
-            'material_id'       => 'required|exists:weekly_materials,id',
-            'proctors_per_room' => 'required|integer|min:1|max:5',
+            'course_id'   => 'required|exists:courses,id',
+            'material_id' => 'required|exists:weekly_materials,id',
         ]);
+
+        // Pastikan sesi yang dipilih benar-benar memiliki keterangan UTP atau UAP
+        $material = WeeklyMaterial::findOrFail($validated['material_id']);
+        if (stripos($material->topic, 'UTP') === false && stripos($material->topic, 'UAP') === false) {
+            return back()->with('error', 'Pengacakan hanya diperbolehkan untuk sesi yang memiliki keterangan UTP atau UAP.');
+        }
 
         $schedules = CourseSchedule::with('aspraks')
             ->where('course_id', $validated['course_id'])
-            ->get();
+            ->get()
+            ->values();
 
-        // Kumpulkan seluruh asprak yang terdaftar pada mata kuliah ini lalu acak urutannya
-        $allAspraks = $schedules->pluck('aspraks')->flatten()->unique('id')->shuffle()->values();
-
-        if ($allAspraks->isEmpty()) {
-            return back()->with('error', 'Belum ada asisten praktikum yang di-assign pada mata kuliah ini.');
+        if ($schedules->isEmpty()) {
+            return back()->with('error', 'Belum ada kelas praktikum pada mata kuliah ini.');
         }
 
-        $totalAspraks = $allAspraks->count();
-        $pointer = 0;
+        // Bentuk pasangan tim tetap berdasarkan plotting asprak di tiap kelas
+        $partnerTeams = [];
+        $assignedUserIds = [];
 
-        foreach ($schedules as $schedule) {
+        foreach ($schedules as $sch) {
+            $team = $sch->aspraks->filter(fn($u) => !in_array($u->id, $assignedUserIds))->values();
+            if ($team->isEmpty()) {
+                return back()->with('error', 'Setiap kelas harus memiliki pasangan asisten praktikum yang unik karena ujian dilaksanakan serentak (1 orang tepat 1 kelas).');
+            }
+            foreach ($team as $member) {
+                $assignedUserIds[] = $member->id;
+            }
+            $partnerTeams[] = [
+                'origin_schedule_id' => $sch->id,
+                'members'            => $team->pluck('id')->toArray(),
+            ];
+        }
+
+        $classCount = $schedules->count();
+
+        // Acak pasangan tim tanpa memisahkan partner dan usahakan tidak menjaga kelas asalnya sendiri (derangement)
+        $shuffledTeams = collect($partnerTeams)->shuffle()->values();
+        if ($classCount > 1) {
+            $attempts = 0;
+            while ($attempts < 25) {
+                $hasSameOrigin = false;
+                for ($i = 0; $i < $classCount; $i++) {
+                    if ($shuffledTeams[$i]['origin_schedule_id'] === $schedules[$i]->id) {
+                        $hasSameOrigin = true;
+                        break;
+                    }
+                }
+                if (!$hasSameOrigin) {
+                    break;
+                }
+                $shuffledTeams = collect($partnerTeams)->shuffle()->values();
+                $attempts++;
+            }
+        }
+
+        // Acak ruangan praktikum G1.1 s/d G1.6
+        $availableRooms = collect(['G1.1', 'G1.2', 'G1.3', 'G1.4', 'G1.5', 'G1.6'])->shuffle()->values();
+        if ($classCount > $availableRooms->count()) {
+            return back()->with('error', 'Jumlah kelas melebihi jumlah ruangan yang tersedia (G1.1 - G1.6).');
+        }
+
+        foreach ($schedules as $index => $schedule) {
             $report = SessionReport::firstOrCreate(
                 [
                     'schedule_id' => $schedule->id,
-                    'material_id' => $validated['material_id'],
+                    'material_id' => $material->id,
                 ],
                 [
                     'session_date' => Carbon::now('Asia/Jakarta')->toDateString(),
@@ -138,18 +188,16 @@ class MonitoringController extends Controller
                 ]
             );
 
-            $assignedIds = [];
-            for ($i = 0; $i < $validated['proctors_per_room']; $i++) {
-                $assignedIds[] = $allAspraks[$pointer % $totalAspraks]->id;
-                $pointer++;
-            }
+            $report->update([
+                'is_exam_session' => true,
+                'exam_room'       => $availableRooms[$index],
+            ]);
 
-            $report->update(['is_exam_session' => true]);
-            $report->proctors()->sync(array_unique($assignedIds));
+            $report->proctors()->sync($shuffledTeams[$index]['members']);
         }
 
         return redirect()->route('koor.monitoring', ['course_id' => $validated['course_id']])
-            ->with('success', 'Pengawas UTP/UAP berhasil diacak dan ditetapkan ke seluruh kelas.');
+            ->with('success', 'Pasangan pengawas UTP/UAP dan ruangan (G1.1 - G1.6) berhasil diacak secara serentak.');
     }
 
     // 3. Detail Berita Acara (Read-Only & Form Feedback Dosen)

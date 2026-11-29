@@ -65,7 +65,7 @@
                         <th class="border border-slate-400 py-3 px-3 w-16">Pekan</th>
                         <th class="border border-slate-400 py-3 px-4">Mata Kuliah</th>
                         <th class="border border-slate-400 py-3 px-4">Materi & Pengawas</th>
-                        <th class="border border-slate-400 py-3 px-3 w-24">Kelas</th>
+                        <th class="border border-slate-400 py-3 px-3 w-28">Kelas / Ruang</th>
                         <th class="border border-slate-400 py-3 px-4 w-36">Berita Acara</th>
                         <th class="border border-slate-400 py-3 px-4 w-32">AKSI</th>
                     </tr>
@@ -78,27 +78,33 @@
                                 $repDate->lt(\Carbon\Carbon::today('Asia/Jakarta')) ||
                                 ($repDate->isToday() && $currentTime > $rep->schedule->end_time)
                             );
+                            $activeRoom = ($rep->is_exam_session && $rep->exam_room) ? $rep->exam_room : $rep->schedule->room;
                         @endphp
-                        <tr class="{{ $isMissed ? 'bg-red-700 text-white font-semibold' : 'bg-white text-slate-800' }}">
+                        <tr class="{{ $isMissed ? 'bg-red-50 text-red-800 font-semibold' : 'bg-white text-slate-800' }}">
                             <td class="border border-slate-400 py-3 px-3 font-semibold">{{ $rep->material->week_number }}</td>
                             <td class="border border-slate-400 py-3 px-4">{{ $selectedCourse->name }}</td>
                             <td class="border border-slate-400 py-3 px-4">
                                 <div>{{ $rep->material->topic }}</div>
                                 @if($rep->is_exam_session && $rep->proctors->count() > 0)
                                     <div class="mt-1 inline-block px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">
-                                        Pengawas Ujian: {{ $rep->proctors->pluck('name')->join(', ') }}
+                                        Pengawas Ujian: {{ $rep->proctors->pluck('name')->join(' & ') }}
                                     </div>
                                 @endif
                             </td>
-                            <td class="border border-slate-400 py-3 px-3">{{ $rep->schedule->class_name }}</td>
+                            <td class="border border-slate-400 py-3 px-3">
+                                <div>{{ $rep->schedule->class_name }}</div>
+                                <span class="text-[10px] font-bold {{ $rep->is_exam_session ? 'text-[#08244B]' : 'text-slate-500' }}">
+                                    ({{ $activeRoom }})
+                                </span>
+                            </td>
                             <td class="border border-slate-400 py-3 px-4 font-bold">
                                 @if($rep->status === 'saved')
                                     <span class="text-green-600">SAVED</span>
                                     @if(!$rep->is_read_by_dosen && $rep->notes_for_dosen)
-                                        <span class="ml-1 inline-block w-2 h-2 rounded-full bg-red-600" title="Catatan baru belum dibaca"></span>
+                                        <span class="ml-1 inline-block w-2 h-2 rounded-full bg-red-400" title="Catatan baru belum dibaca"></span>
                                     @endif
                                 @else
-                                    <span class="{{ $isMissed ? 'text-white' : 'text-slate-600' }}">Belum Dibuat</span>
+                                    <span class="{{ $isMissed ? 'text-red-700' : 'text-slate-600' }}">Belum Dibuat</span>
                                 @endif
                             </td>
                             <td class="border border-slate-400 py-2.5 px-3">
@@ -127,36 +133,40 @@
         <div id="modalRandomPengawas" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
                 <h3 class="text-base font-extrabold text-[#08244B] mb-2">Acak Pengawas UTP / UAP</h3>
-                <p class="text-[11px] text-slate-500 mb-4">
-                    Sistem akan mengacak seluruh asisten praktikum mata kuliah <strong>{{ $selectedCourse->name }}</strong> untuk mengawas lintas kelas pada pekan ujian yang dipilih.
+                <p class="text-[11px] text-slate-500 mb-4 leading-relaxed">
+                    Pasangan partner asisten tetap dipertahankan (tidak dipisah), pelaksanaan ujian serentak (1 tim tepat 1 kelas), dan ruangan praktikum akan diacak otomatis dari <strong>G1.1 s/d G1.6</strong>.
                 </p>
 
-                <form action="{{ route('koor.monitoring.randomize') }}" method="POST" class="space-y-4 text-xs">
-                    @csrf
-                    <input type="hidden" name="course_id" value="{{ $selectedCourse->id }}">
-
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">Pilih Pekan / Sesi Ujian (UTP/UAP)</label>
-                        <select name="material_id" required class="w-full px-3 py-2 rounded-lg border border-slate-300">
-                            @foreach($materials as $mat)
-                                <option value="{{ $mat->id }}">Pekan {{ $mat->week_number }} - {{ $mat->topic }}</option>
-                            @endforeach
-                        </select>
+                @if($examMaterials->isEmpty())
+                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium mb-4">
+                        Belum ada materi pekanan yang memiliki keterangan <strong>UTP</strong> atau <strong>UAP</strong> pada mata kuliah ini. Tambahkan terlebih dahulu di menu <strong>RPS & BAHAN AJAR</strong>.
                     </div>
-
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">Jumlah Pengawas per Kelas</label>
-                        <input type="number" name="proctors_per_room" value="1" min="1" max="5" required
-                               class="w-full px-3 py-2 rounded-lg border border-slate-300">
-                    </div>
-
-                    <div class="flex justify-end gap-2 pt-2">
+                    <div class="flex justify-end">
                         <button type="button" onclick="document.getElementById('modalRandomPengawas').classList.add('hidden')"
-                                class="px-4 py-2 rounded-lg bg-slate-200 text-slate-700 font-bold cursor-pointer">Batal</button>
-                        <button type="submit"
-                                class="px-4 py-2 rounded-lg bg-[#F97316] text-white font-bold cursor-pointer">Acak Sekarang</button>
+                                class="px-4 py-2 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">Tutup</button>
                     </div>
-                </form>
+                @else
+                    <form action="{{ route('koor.monitoring.randomize') }}" method="POST" class="space-y-4 text-xs">
+                        @csrf
+                        <input type="hidden" name="course_id" value="{{ $selectedCourse->id }}">
+
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Pilih Pekan / Sesi Ujian (UTP / UAP)</label>
+                            <select name="material_id" required class="w-full px-3 py-2 rounded-lg border border-slate-300">
+                                @foreach($examMaterials as $mat)
+                                    <option value="{{ $mat->id }}">Pekan {{ $mat->week_number }} - {{ $mat->topic }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="flex justify-end gap-2 pt-2">
+                            <button type="button" onclick="document.getElementById('modalRandomPengawas').classList.add('hidden')"
+                                    class="px-4 py-2 rounded-lg bg-slate-200 text-slate-700 font-bold cursor-pointer">Batal</button>
+                            <button type="submit"
+                                    class="px-4 py-2 rounded-lg bg-[#F97316] text-white font-bold cursor-pointer">Acak Sekarang</button>
+                        </div>
+                    </form>
+                @endif
             </div>
         </div>
     @endif

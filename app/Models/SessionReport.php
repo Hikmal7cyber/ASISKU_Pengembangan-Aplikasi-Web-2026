@@ -17,6 +17,7 @@ class SessionReport extends Model
         'is_read_by_dosen',
         'status',
         'is_exam_session',
+        'exam_room',
     ];
 
     protected $casts = [
