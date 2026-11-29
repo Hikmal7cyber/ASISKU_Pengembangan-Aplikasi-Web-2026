@@ -2,13 +2,14 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Models\Attendance;
 use App\Models\Course;
 use App\Models\CourseSchedule;
-use App\Models\WeeklyMaterial;
-use App\Models\Student;
 use App\Models\SessionReport;
-use App\Models\Attendance;
+use App\Models\Student;
+use App\Models\User;
+use App\Models\WeeklyMaterial;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -16,190 +17,188 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Buat Akun Pengguna (1 Dosen, 1 Co. Asprak, 3 Asprak)
+        $password = Hash::make('password123');
+
+        // 1. Akun Dosen & Koordinator Asprak
         $dosen = User::create([
-            'name' => 'Dr. Ir. Budi Santoso, M.Kom.',
+            'name'     => 'Dr. Budi Santoso, S.Kom., M.Kom.',
             'username' => 'dosen_pemdas',
-            'nim_nip' => '198005122005011002',
-            'role' => 'dosen',
-            'password' => Hash::make('password123'),
+            'nim_nip'  => '198504122010121002',
+            'role'     => 'dosen',
+            'password' => $password,
         ]);
 
-        $koor = User::create([
-            'name' => 'Raka Pratama (Co. Asprak)',
+        User::create([
+            'name'     => 'Rizky Pratama',
             'username' => 'koor_pemdas',
-            'nim_nip' => '235150700111001',
-            'role' => 'koor_asprak',
-            'password' => Hash::make('password123'),
+            'nim_nip'  => '235150700111001',
+            'role'     => 'koor_asprak',
+            'password' => $password,
         ]);
 
+        // 2. 4 Pasang Asisten Praktikum (Total 8 Asprak)
+        // Pasangan 1 (Kelas TI-A)
         $asprak1 = User::create([
-            'name' => 'Muhammad Hikmal Al-Ghifary',
+            'name'     => 'Muhammad Hikmal Al-Ghifary',
             'username' => 'hikmal_asprak',
-            'nim_nip' => '255150700111030',
-            'role' => 'asprak',
-            'password' => Hash::make('password123'),
+            'nim_nip'  => '255150700111030',
+            'role'     => 'asprak',
+            'password' => $password,
         ]);
-
         $asprak2 = User::create([
-            'name' => 'Siti Aminah',
+            'name'     => 'Siti Aminah',
             'username' => 'siti_asprak',
-            'nim_nip' => '245150700111015',
-            'role' => 'asprak',
-            'password' => Hash::make('password123'),
+            'nim_nip'  => '245150700111015',
+            'role'     => 'asprak',
+            'password' => $password,
         ]);
 
+        // Pasangan 2 (Kelas TI-B)
         $asprak3 = User::create([
-            'name' => 'Dimas Anggara',
+            'name'     => 'Ahmad Fauzi',
+            'username' => 'ahmad_asprak',
+            'nim_nip'  => '245150700111022',
+            'role'     => 'asprak',
+            'password' => $password,
+        ]);
+        $asprak4 = User::create([
+            'name'     => 'Nadia Putri Lestari',
+            'username' => 'nadia_asprak',
+            'nim_nip'  => '245150700111025',
+            'role'     => 'asprak',
+            'password' => $password,
+        ]);
+
+        // Pasangan 3 (Kelas TI-C)
+        $asprak5 = User::create([
+            'name'     => 'Dimas Aditya Saputra',
             'username' => 'dimas_asprak',
-            'nim_nip' => '245150700111022',
-            'role' => 'asprak',
-            'password' => Hash::make('password123'),
+            'nim_nip'  => '245150700111031',
+            'role'     => 'asprak',
+            'password' => $password,
+        ]);
+        $asprak6 = User::create([
+            'name'     => 'Aulia Rahmawati',
+            'username' => 'aulia_asprak',
+            'nim_nip'  => '245150700111034',
+            'role'     => 'asprak',
+            'password' => $password,
         ]);
 
-        // 2. Buat Mata Kuliah: Pemrograman Dasar
+        // Pasangan 4 (Cadangan / Siap di-assign ke kelas lain)
+        User::create([
+            'name'     => 'Fajar Nugroho',
+            'username' => 'fajar_asprak',
+            'nim_nip'  => '245150700111040',
+            'role'     => 'asprak',
+            'password' => $password,
+        ]);
+        User::create([
+            'name'     => 'intan Permatasari',
+            'username' => 'intan_asprak',
+            'nim_nip'  => '245150700111042',
+            'role'     => 'asprak',
+            'password' => $password,
+        ]);
+
+        // 3. Mata Kuliah
         $pemdas = Course::create([
-            'code' => 'COM60010',
+            'code' => 'CIF61002',
             'name' => 'Pemrograman Dasar',
-            'rps_file' => null,
         ]);
 
-        // 3. Buat Jadwal Kelas (TI-A, TI-B, TI-C)
+        // 4. 3 Jadwal Kelas (Masing-masing 1 Pasang Partner Tetap)
         $jadwalA = CourseSchedule::create([
-            'course_id' => $pemdas->id,
-            'dosen_id' => $dosen->id,
+            'course_id'  => $pemdas->id,
+            'dosen_id'   => $dosen->id,
             'class_name' => 'TI-A',
-            'day' => 'Senin',
+            'day'        => 'Senin',
             'start_time' => '08:00:00',
-            'end_time' => '09:40:00',
-            'room' => 'G1.1',
+            'end_time'   => '09:40:00',
+            'room'       => 'G1.1',
         ]);
+        $jadwalA->aspraks()->attach([$asprak1->id, $asprak2->id]);
 
         $jadwalB = CourseSchedule::create([
-            'course_id' => $pemdas->id,
-            'dosen_id' => $dosen->id,
+            'course_id'  => $pemdas->id,
+            'dosen_id'   => $dosen->id,
             'class_name' => 'TI-B',
-            'day' => 'Senin',
-            'start_time' => '08:00:00',
-            'end_time' => '09:40:00',
-            'room' => 'G1.3',
+            'day'        => 'Selasa',
+            'start_time' => '10:00:00',
+            'end_time'   => '11:40:00',
+            'room'       => 'G1.2',
         ]);
+        $jadwalB->aspraks()->attach([$asprak3->id, $asprak4->id]);
 
         $jadwalC = CourseSchedule::create([
-            'course_id' => $pemdas->id,
-            'dosen_id' => $dosen->id,
+            'course_id'  => $pemdas->id,
+            'dosen_id'   => $dosen->id,
             'class_name' => 'TI-C',
-            'day' => 'Rabu',
-            'start_time' => '10:00:00',
-            'end_time' => '11:40:00',
-            'room' => 'G1.5',
+            'day'        => 'Rabu',
+            'start_time' => '13:00:00',
+            'end_time'   => '14:40:00',
+            'room'       => 'G1.3',
         ]);
+        $jadwalC->aspraks()->attach([$asprak5->id, $asprak6->id]);
 
-        // Plotting Asprak ke Jadwal
-        $jadwalA->aspraks()->attach([$asprak1->id, $asprak2->id]);
-        $jadwalB->aspraks()->attach([$asprak2->id, $asprak3->id]);
-        $jadwalC->aspraks()->attach([$asprak3->id]);
+        // 5. Materi Pekanan (Termasuk Sesi UTP & UAP)
+        $mat1 = WeeklyMaterial::create(['course_id' => $pemdas->id, 'week_number' => 1, 'topic' => 'Flowchart & Algoritma']);
+        $mat2 = WeeklyMaterial::create(['course_id' => $pemdas->id, 'week_number' => 2, 'topic' => 'Seleksi Kondisi']);
+        $mat3 = WeeklyMaterial::create(['course_id' => $pemdas->id, 'week_number' => 3, 'topic' => 'Perulangan']);
+        $mat4 = WeeklyMaterial::create(['course_id' => $pemdas->id, 'week_number' => 4, 'topic' => 'UTP - Ujian Tengah Praktikum']);
+        $mat5 = WeeklyMaterial::create(['course_id' => $pemdas->id, 'week_number' => 5, 'topic' => 'Array 1 Dimensi']);
+        $mat6 = WeeklyMaterial::create(['course_id' => $pemdas->id, 'week_number' => 6, 'topic' => 'UAP - Ujian Akhir Praktikum']);
 
-        // 4. Buat Materi Pekanan (Pekan 1 - 4)
-        $pekan1 = WeeklyMaterial::create([
-            'course_id' => $pemdas->id,
-            'week_number' => 1,
-            'topic' => 'Flowchart',
-            'material_file' => null,
-        ]);
-
-        $pekan2 = WeeklyMaterial::create([
-            'course_id' => $pemdas->id,
-            'week_number' => 2,
-            'topic' => 'Seleksi Kondisi',
-            'material_file' => null,
-        ]);
-
-        $pekan3 = WeeklyMaterial::create([
-            'course_id' => $pemdas->id,
-            'week_number' => 3,
-            'topic' => 'Perulangan',
-            'material_file' => null,
-        ]);
-
-        WeeklyMaterial::create([
-            'course_id' => $pemdas->id,
-            'week_number' => 4,
-            'topic' => 'Live Coding',
-            'material_file' => null,
-        ]);
-
-        // 5. Buat Data Mahasiswa Praktikan untuk TI-A, TI-B, dan TI-C
-        $mahasiswaA = [];
-        for ($i = 1; $i <= 5; $i++) {
-            $mahasiswaA[] = Student::create([
-                'nim' => '26515070011100' . $i,
-                'name' => 'Praktikan TI-A ' . $i,
-                'class_name' => 'TI-A',
-            ]);
+        // 6. Data Mahasiswa Praktikan untuk Kelas TI-A, TI-B, dan TI-C
+        foreach (['TI-A' => '01', 'TI-B' => '02', 'TI-C' => '03'] as $kelas => $kode) {
+            for ($i = 1; $i <= 5; $i++) {
+                Student::create([
+                    'nim'        => '25515070' . $kode . '110' . $i,
+                    'name'       => 'Mahasiswa ' . $kelas . ' #' . $i,
+                    'class_name' => $kelas,
+                ]);
+            }
         }
 
-        for ($i = 1; $i <= 5; $i++) {
-            Student::create([
-                'nim' => '26515070022200' . $i,
-                'name' => 'Praktikan TI-B ' . $i,
-                'class_name' => 'TI-B',
-            ]);
-            Student::create([
-                'nim' => '26515070033300' . $i,
-                'name' => 'Praktikan TI-C ' . $i,
-                'class_name' => 'TI-C',
-            ]);
-        }
+        // 7. Contoh Berita Acara Awal untuk Kelas TI-A
+        $now = Carbon::now('Asia/Jakarta');
 
-        // 6. Buat Data Simulasi Berita Acara pada Kelas TI-A
-        // Pekan 1: Sudah Saved
         $rep1 = SessionReport::create([
-            'schedule_id' => $jadwalA->id,
-            'material_id' => $pekan1->id,
-            'session_date' => '2026-11-02',
-            'present_asprak' => 'Muhammad Hikmal Al-Ghifary (255150700111030), Siti Aminah (245150700111015)',
-            'notes_for_dosen' => 'Seluruh praktikan berhasil menginstal IDE dengan lancar.',
-            'issues' => 'Tidak ada kendala.',
+            'schedule_id'      => $jadwalA->id,
+            'material_id'      => $mat1->id,
+            'session_date'     => $now->copy()->subWeeks(2)->toDateString(),
+            'present_asprak'   => "Muhammad Hikmal Al-Ghifary (255150700111030)\nSiti Aminah (245150700111015)",
+            'notes_for_dosen'  => 'Praktikum berjalan lancar.',
             'is_read_by_dosen' => true,
-            'status' => 'saved',
+            'status'           => 'saved',
         ]);
 
-        // Pekan 2: Sudah Saved
         $rep2 = SessionReport::create([
-            'schedule_id' => $jadwalA->id,
-            'material_id' => $pekan2->id,
-            'session_date' => '2026-11-09',
-            'present_asprak' => 'Muhammad Hikmal Al-Ghifary (255150700111030)',
-            'notes_for_dosen' => 'Materi if-else dan switch-case tersampaikan seluruhnya.',
-            'issues' => 'Proyektor sempat berkedip 5 menit di awal sesi.',
-            'is_read_by_dosen' => false, // Belum dibaca dosen (memicu notif merah di dashboard dosen)
-            'status' => 'saved',
+            'schedule_id'      => $jadwalA->id,
+            'material_id'      => $mat2->id,
+            'session_date'     => $now->copy()->subWeek()->toDateString(),
+            'present_asprak'   => "Muhammad Hikmal Al-Ghifary (255150700111030)\nSiti Aminah (245150700111015)",
+            'notes_for_dosen'  => 'Ada 1 praktikan izin sakit dan proyektor sempat berkedip.',
+            'is_read_by_dosen' => false,
+            'status'           => 'saved',
         ]);
 
-        // Pekan 3: Belum Dibuat / Terlewat (memicu notif merah di sidebar Asprak)
+        // Pekan 3 terlewat (memicu notif merah di sidebar asprak & baris soft red)
         $rep3 = SessionReport::create([
-            'schedule_id' => $jadwalA->id,
-            'material_id' => $pekan3->id,
-            'session_date' => '2026-11-16',
-            'present_asprak' => null,
-            'notes_for_dosen' => null,
-            'issues' => null,
-            'is_read_by_dosen' => true,
-            'status' => 'pending',
+            'schedule_id'  => $jadwalA->id,
+            'material_id'  => $mat3->id,
+            'session_date' => $now->copy()->subDays(2)->toDateString(),
+            'status'       => 'pending',
         ]);
 
-        // Isi data kehadiran praktikan TI-A (Mahasiswa ke-5 dibuat Alfa di Pekan 1 & 2 agar persentase < 80%)
-        foreach ([$rep1, $rep2, $rep3] as $idx => $report) {
-            foreach ($mahasiswaA as $mIndex => $mhs) {
-                $status = 'H';
-                if ($mIndex === 4 && $idx < 2) {
-                    $status = 'A'; // Hadir 0 dari 2 pertemuan saved (0% -> Merah < 80%)
-                }
+        // Isi data kehadiran awal untuk rep1, rep2, rep3
+        $studentsA = Student::where('class_name', 'TI-A')->get();
+        foreach ([$rep1, $rep2, $rep3] as $rep) {
+            foreach ($studentsA as $st) {
                 Attendance::create([
-                    'report_id' => $report->id,
-                    'student_id' => $mhs->id,
-                    'status' => $status,
+                    'report_id'  => $rep->id,
+                    'student_id' => $st->id,
+                    'status'     => 'H',
                 ]);
             }
         }

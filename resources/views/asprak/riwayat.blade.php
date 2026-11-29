@@ -52,7 +52,7 @@
                         <th class="border border-slate-400 py-3 px-3 w-16">Pekan</th>
                         <th class="border border-slate-400 py-3 px-4">Mata Kuliah</th>
                         <th class="border border-slate-400 py-3 px-4">Materi</th>
-                        <th class="border border-slate-400 py-3 px-3 w-24">Kelas</th>
+                        <th class="border border-slate-400 py-3 px-3 w-28">Kelas / Ruang</th>
                         <th class="border border-slate-400 py-3 px-4 w-40">Berita Acara</th>
                         <th class="border border-slate-400 py-3 px-4 w-32">AKSI</th>
                     </tr>
@@ -65,8 +65,9 @@
                                 $repDate->lt(\Carbon\Carbon::today('Asia/Jakarta')) ||
                                 ($repDate->isToday() && $currentTime > $rep->schedule->end_time)
                             );
+                            $activeRoom = ($rep->is_exam_session && $rep->exam_room) ? $rep->exam_room : $rep->schedule->room;
                         @endphp
-                        <tr class="{{ $isMissed ? 'bg-red-700 text-white font-semibold' : 'bg-white text-slate-800' }}">
+                        <tr class="{{ $isMissed ? 'bg-red-50 text-red-700 font-semibold' : 'bg-white text-slate-800' }}">
                             <td class="border border-slate-400 py-3 px-3 font-semibold">{{ $rep->material->week_number }}</td>
                             <td class="border border-slate-400 py-3 px-4">{{ $selectedCourse->name }}</td>
                             <td class="border border-slate-400 py-3 px-4">
@@ -77,7 +78,12 @@
                                     </span>
                                 @endif
                             </td>
-                            <td class="border border-slate-400 py-3 px-3">{{ $rep->schedule->class_name }}</td>
+                            <td class="border border-slate-400 py-3 px-3">
+                                <div>{{ $rep->schedule->class_name }}</div>
+                                <span class="text-[10px] font-bold {{ $rep->is_exam_session ? 'text-[#08244B]' : 'opacity-75' }}">
+                                    ({{ $activeRoom }})
+                                </span>
+                            </td>
                             <td class="border border-slate-400 py-3 px-4 font-bold">
                                 @if($rep->status === 'saved')
                                     <span class="text-green-600">SAVED</span>
@@ -87,7 +93,7 @@
                                         </div>
                                     @endif
                                 @else
-                                    <span class="{{ $isMissed ? 'text-white' : 'text-slate-600' }}">Belum Dibuat</span>
+                                    <span class="{{ $isMissed ? 'text-red-600' : 'text-slate-600' }}">Belum Dibuat</span>
                                 @endif
                             </td>
                             <td class="border border-slate-400 py-2.5 px-3">

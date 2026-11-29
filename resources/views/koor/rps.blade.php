@@ -102,15 +102,11 @@
                                         Edit ✎
                                     </button>
 
-                                    <form action="{{ route('koor.rps.material.destroy', $mat->id) }}" method="POST"
-                                          onsubmit="return confirm('Yakin ingin menghapus materi Pekan {{ $mat->week_number }}?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit"
-                                                class="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold cursor-pointer">
-                                            Delete 🗑
-                                        </button>
-                                    </form>
+                                    <button type="button"
+                                            onclick="openDeleteMaterialModal({{ $mat->id }}, {{ $mat->week_number }}, '{{ addslashes($mat->topic) }}')"
+                                            class="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold cursor-pointer">
+                                        Delete 🗑
+                                    </button>
                                 </div>
                             </td>
                         </tr>
@@ -162,7 +158,7 @@
 
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Topik / Materi</label>
-                        <input type="text" name="topic" required placeholder="Contoh: Array 1 Dimensi"
+                        <input type="text" name="topic" required placeholder="Contoh: Array 1 Dimensi atau UTP - Ujian Tengah Praktikum"
                                class="w-full px-3 py-2 rounded-lg border border-slate-300">
                     </div>
 
@@ -218,12 +214,42 @@
             </div>
         </div>
 
+        <!-- MODAL KONFIRMASI HAPUS MATERI (KUSTOM DI TENGAH LAYAR) -->
+        <div id="modalDeleteMateri" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+                <h3 class="text-base font-extrabold text-[#08244B] mb-2">Konfirmasi Hapus Materi</h3>
+                <p id="deleteMateriText" class="text-xs text-slate-600 mb-5 leading-relaxed">
+                    Apakah Anda yakin ingin menghapus sesi materi ini?
+                </p>
+
+                <form id="formDeleteMateri" method="POST" class="flex justify-end gap-2 text-xs">
+                    @csrf
+                    @method('DELETE')
+                    <button type="button" onclick="document.getElementById('modalDeleteMateri').classList.add('hidden')"
+                            class="px-4 py-2 rounded-lg bg-slate-200 text-slate-700 font-bold cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit"
+                            class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer">
+                        Ya, Hapus
+                    </button>
+                </form>
+            </div>
+        </div>
+
         <script>
             function openEditMaterialModal(id, weekNumber, topic) {
                 document.getElementById('formEditMateri').action = '/koor/rps/material/' + id;
                 document.getElementById('edit_week_number').value = weekNumber;
                 document.getElementById('edit_topic').value = topic;
                 document.getElementById('modalEditMateri').classList.remove('hidden');
+            }
+
+            function openDeleteMaterialModal(id, weekNumber, topic) {
+                document.getElementById('formDeleteMateri').action = '/koor/rps/material/' + id;
+                document.getElementById('deleteMateriText').innerHTML =
+                    'Apakah Anda yakin ingin menghapus sesi <strong>Pekan ' + weekNumber + ' (' + topic + ')</strong>? Semua data berita acara pada pekan ini juga akan terhapus.';
+                document.getElementById('modalDeleteMateri').classList.remove('hidden');
             }
         </script>
     @endif
