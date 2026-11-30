@@ -96,6 +96,18 @@ class ReportController extends Controller
     {
         $report->load(['schedule.course', 'schedule.aspraks', 'proctors', 'material', 'attendances.student']);
 
+        // Kunci akses UTP/UAP jika jadwal ujian belum dimulai
+        if ($report->is_exam_session) {
+            $now = Carbon::now('Asia/Jakarta');
+            $startTime = $report->exam_start_time ?? $report->schedule->start_time;
+            $examStart = Carbon::parse($report->session_date . ' ' . $startTime, 'Asia/Jakarta');
+
+            if ($now->lt($examStart)) {
+                return redirect()->route('asprak.riwayat', ['course_id' => $report->schedule->course_id])
+                    ->with('error', 'Sesi pengawasan UTP/UAP baru dapat dibuka mulai ' . $examStart->locale('id')->translatedFormat('l, d F Y H:i') . ' WIB.');
+            }
+        }
+
         $students = Student::where('class_name', $report->schedule->class_name)
             ->orderBy('nim')
             ->get();

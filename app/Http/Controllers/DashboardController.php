@@ -31,13 +31,17 @@ class DashboardController extends Controller
         $todayName = $this->getHariIndonesia($now);
         $currentTime = $now->format('H:i:s');
 
-        // 1. Ambil jadwal milik asprak yang sedang login
         $schedules = $user->schedulesAsAsprak()->with('course')->get();
         $scheduleIds = $schedules->pluck('id');
+        $proctoredIds = $user->proctoredReports()->pluck('session_reports.id');
 
-        // 2. Hitung berita acara terlewat (untuk badge merah di sidebar)
+        // Hitung berita acara terlewat (reguler + UTP/UAP yang waktunya sudah lewat)
         $missedReports = SessionReport::with(['schedule.course', 'material'])
-            ->whereIn('schedule_id', $scheduleIds)
+            ->where(function ($query) use ($scheduleIds, $proctoredIds) {
+                $query->where(function ($q) use ($scheduleIds) {
+                    $q->whereIn('schedule_id', $scheduleIds)->where('is_exam_session', false);
+                })->orWhereIn('id', $proctoredIds);
+            })
             ->where('status', 'pending')
             ->where(function ($q) use ($now, $currentTime) {
                 $q->whereDate('session_date', '<', $now->toDateString())
@@ -50,7 +54,14 @@ class DashboardController extends Controller
 
         $missedCount = $missedReports->count();
 
-        // 3. Tentukan Praktikum Terdekat & cek apakah sesi sedang berjalan (titik hijau)
+        // Cek apakah ada tugas UTP/UAP yang sudah di-set Co. Asprak dan belum selesai
+        $upcomingExamReport = SessionReport::with(['schedule.course', 'material'])
+            ->whereIn('id', $proctoredIds)
+            ->where('status', 'pending')
+            ->orderBy('session_date')
+            ->first();
+
+        // Tentukan Praktikum Terdekat
         $todaySchedules = $schedules->where('day', $todayName)->sortBy('start_time');
         $nearestSchedule = $todaySchedules->first() ?? $schedules->first();
         $isSessionActive = false;
@@ -60,17 +71,20 @@ class DashboardController extends Controller
             if ($currentTime >= $nearestSchedule->start_time && $currentTime <= $nearestSchedule->end_time) {
                 $isSessionActive = true;
             }
-            // Cari report hari ini jika ada
             $activeReport = SessionReport::where('schedule_id', $nearestSchedule->id)
                 ->whereDate('session_date', $now->toDateString())
                 ->first();
         }
 
-        // 4. Susun Riwayat Notifikasi (Terbaru di atas)
+        // Susun Riwayat Notifikasi (termasuk jadwal UTP/UAP yang baru di-set)
         $reports = SessionReport::with(['schedule.course', 'material'])
-            ->whereIn('schedule_id', $scheduleIds)
-            ->orderByDesc('session_date')
-            ->take(5)
+            ->where(function ($query) use ($scheduleIds, $proctoredIds) {
+                $query->where(function ($q) use ($scheduleIds) {
+                    $q->whereIn('schedule_id', $scheduleIds)->where('is_exam_session', false);
+                })->orWhereIn('id', $proctoredIds);
+            })
+            ->orderByDesc('updated_at')
+            ->take(6)
             ->get();
 
         return view('asprak.dashboard', compact(
@@ -80,6 +94,7 @@ class DashboardController extends Controller
             'currentTime',
             'schedules',
             'nearestSchedule',
+            'upcomingExamReport',
             'isSessionActive',
             'activeReport',
             'reports',

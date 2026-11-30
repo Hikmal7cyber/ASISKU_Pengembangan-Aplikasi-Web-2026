@@ -12,6 +12,12 @@
         </div>
     @endif
 
+    @if(session('error'))
+        <div class="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-semibold">
+            {{ session('error') }}
+        </div>
+    @endif
+
     <!-- Dropdown Sortir Mata Kuliah -->
     <div class="mb-6">
         <form method="GET" action="{{ route('asprak.riwayat') }}" class="w-full max-w-xs">
@@ -54,16 +60,21 @@
                         <th class="border border-slate-400 py-3 px-4">Materi</th>
                         <th class="border border-slate-400 py-3 px-3 w-28">Kelas / Ruang</th>
                         <th class="border border-slate-400 py-3 px-4 w-40">Berita Acara</th>
-                        <th class="border border-slate-400 py-3 px-4 w-32">AKSI</th>
+                        <th class="border border-slate-400 py-3 px-4 w-36">AKSI</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($reports as $rep)
                         @php
                             $repDate = \Carbon\Carbon::parse($rep->session_date);
-                            $isMissed = $rep->status === 'pending' && (
+                            $startTime = $rep->exam_start_time ?? $rep->schedule->start_time;
+                            $endTime = $rep->exam_end_time ?? $rep->schedule->end_time;
+                            $examStartDateTime = \Carbon\Carbon::parse($rep->session_date . ' ' . $startTime, 'Asia/Jakarta');
+
+                            $isLockedExam = $rep->is_exam_session && $now->lt($examStartDateTime);
+                            $isMissed = !$isLockedExam && $rep->status === 'pending' && (
                                 $repDate->lt(\Carbon\Carbon::today('Asia/Jakarta')) ||
-                                ($repDate->isToday() && $currentTime > $rep->schedule->end_time)
+                                ($repDate->isToday() && $currentTime > $endTime)
                             );
                             $activeRoom = ($rep->is_exam_session && $rep->exam_room) ? $rep->exam_room : $rep->schedule->room;
                         @endphp
@@ -73,9 +84,9 @@
                             <td class="border border-slate-400 py-3 px-4">
                                 <div>{{ $rep->material->topic }}</div>
                                 @if($rep->is_exam_session)
-                                    <span class="inline-block mt-1 px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">
-                                        Pengawas UTP/UAP
-                                    </span>
+                                    <div class="mt-1 inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">
+                                        Pengawas UTP/UAP • {{ $repDate->locale('id')->translatedFormat('d M Y') }} ({{ substr($startTime, 0, 5) }} - {{ substr($endTime, 0, 5) }})
+                                    </div>
                                 @endif
                             </td>
                             <td class="border border-slate-400 py-3 px-3">
@@ -97,10 +108,17 @@
                                 @endif
                             </td>
                             <td class="border border-slate-400 py-2.5 px-3">
-                                <a href="{{ route('asprak.berita-acara.edit', $rep->id) }}"
-                                   class="inline-flex items-center justify-center gap-1 px-4 py-1.5 rounded-lg bg-[#F97316] hover:bg-orange-600 text-white text-[11px] font-bold shadow-sm transition">
-                                    Ubah ✎
-                                </a>
+                                @if($isLockedExam)
+                                    <span class="inline-flex items-center justify-center px-3 py-1.5 rounded-lg bg-slate-200 text-slate-500 text-[10px] font-bold cursor-not-allowed"
+                                          title="Dapat dibuka mulai {{ $examStartDateTime->format('d/m/Y H:i') }}">
+                                        Belum Dimulai
+                                    </span>
+                                @else
+                                    <a href="{{ route('asprak.berita-acara.edit', $rep->id) }}"
+                                       class="inline-flex items-center justify-center gap-1 px-4 py-1.5 rounded-lg bg-[#F97316] hover:bg-orange-600 text-white text-[11px] font-bold shadow-sm transition">
+                                        Ubah ✎
+                                    </a>
+                                @endif
                             </td>
                         </tr>
                     @empty

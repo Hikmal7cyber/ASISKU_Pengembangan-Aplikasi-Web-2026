@@ -46,16 +46,17 @@ Route::middleware(['auth', 'role:koor_asprak'])->prefix('koor')->name('koor.')->
     Route::get('/jadwal', [ScheduleController::class, 'koorIndex'])->name('jadwal');
     Route::put('/jadwal/{schedule}', [ScheduleController::class, 'koorUpdate'])->name('jadwal.update');
 
-    // Monitoring, Acak Pengawas UTP/UAP & Export PDF
+    // Monitoring & Export PDF
     Route::get('/monitoring', [MonitoringController::class, 'koorIndex'])->name('monitoring');
-    Route::post('/monitoring/randomize', [MonitoringController::class, 'randomizeExamProctors'])->name('monitoring.randomize');
     Route::get('/monitoring/pdf', [MonitoringController::class, 'exportPdf'])->name('monitoring.pdf');
     Route::get('/monitoring/{report}', [MonitoringController::class, 'show'])->name('monitoring.show');
 
-    // Kelola RPS & Bahan Ajar
+    // Kelola RPS, Bahan Ajar & Jadwal UTP/UAP
     Route::get('/rps', [MaterialController::class, 'koorIndex'])->name('rps');
     Route::post('/rps/{course}/upload', [MaterialController::class, 'uploadRps'])->name('rps.upload');
     Route::post('/rps/material', [MaterialController::class, 'storeMaterial'])->name('rps.material.store');
     Route::put('/rps/material/{material}', [MaterialController::class, 'updateMaterial'])->name('rps.material.update');
     Route::delete('/rps/material/{material}', [MaterialController::class, 'destroyMaterial'])->name('rps.material.destroy');
+    Route::post('/rps/exam/randomize', [MaterialController::class, 'randomizeExamProctors'])->name('rps.exam.randomize');
+    Route::put('/rps/exam/{report}', [MaterialController::class, 'updateExamSchedule'])->name('rps.exam.update');
 });

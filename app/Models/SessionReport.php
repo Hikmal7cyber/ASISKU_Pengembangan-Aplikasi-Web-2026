@@ -18,6 +18,8 @@ class SessionReport extends Model
         'status',
         'is_exam_session',
         'exam_room',
+        'exam_start_time',
+        'exam_end_time',
     ];
 
     protected $casts = [

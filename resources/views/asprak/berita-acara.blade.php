@@ -4,6 +4,20 @@
 @section('header_title', 'RIWAYAT & REKAP > Berita Acara')
 
 @section('content')
+@php
+    // Tentukan daftar asisten bawaan kelas (atau pasangan pengawas jika sesi UTP/UAP)
+    $defaultAsprakCollection = ($report->is_exam_session && $report->proctors->count() > 0)
+        ? $report->proctors
+        : $report->schedule->aspraks;
+
+    $defaultAsprakText = $defaultAsprakCollection
+        ->map(fn($a) => $a->name . ' (' . $a->nim_nip . ')')
+        ->join("\n");
+
+    // Jika belum pernah disimpan, langsung tampilkan nama asisten pengampu kelas tersebut
+    $initialAsprakValue = old('present_asprak', $report->present_asprak !== null ? $report->present_asprak : $defaultAsprakText);
+@endphp
+
 <form action="{{ route('asprak.berita-acara.update', $report->id) }}" method="POST">
     @csrf
     @method('PUT')
@@ -18,7 +32,7 @@
                 </h2>
                 @if($report->is_exam_session)
                     <span class="inline-block mt-1 px-2.5 py-0.5 rounded bg-[#F97316] text-white text-[10px] font-bold">
-                        Tugas Pengawas UTP / UAP
+                        Tugas Pengawas UTP / UAP • Ruang {{ $report->exam_room ?? $report->schedule->room }}
                     </span>
                 @endif
             </div>
@@ -34,38 +48,29 @@
             BERITA ACARA PELAKSANAAN<br>PRAKTIKUM
         </h3>
 
-        <!-- Daftar Asprak Hadir (Manual via Tombol Edit) & Tanggal -->
+        <!-- Daftar Asprak Hadir (Otomatis Terisi Asprak Kelas, Bisa Diedit / Diberi Keterangan Tidak Hadir) -->
         <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6 text-xs">
             <div class="flex-1">
                 <div id="asprakDisplayBox" class="space-y-1 text-slate-800 font-semibold">
-                    @if($report->present_asprak)
-                        @foreach(explode("\n", $report->present_asprak) as $index => $line)
+                    @if(trim($initialAsprakValue) !== '')
+                        @foreach(explode("\n", $initialAsprakValue) as $index => $line)
                             @if(trim($line) !== '')
                                 <p>Asisten Praktikum {{ $index + 1 }}: <span class="font-normal">{{ trim($line) }}</span></p>
                             @endif
                         @endforeach
                     @else
-                        <p class="text-slate-400 italic">Belum ada asisten praktikum / pengawas yang dicatat hadir (Klik Edit untuk mengisi).</p>
+                        <p class="text-slate-400 italic">Tidak ada asisten praktikum yang tercatat.</p>
                     @endif
                 </div>
 
-                <!-- Input Textarea Tersembunyi yang Muncul Saat Tombol Edit Ditekan -->
+                <!-- Input Textarea yang Muncul Saat Tombol Edit Ditekan -->
                 <div id="asprakEditBox" class="hidden mt-2">
                     <label class="block font-bold text-[#08244B] mb-1">
-                        Tuliskan Nama Asisten Praktikum / Pengawas yang Hadir (1 baris per asisten, misal: Nama (NIM)):
+                        Daftar Asisten Praktikum (Hapus nama jika tidak hadir atau tambahkan keterangan alasan tidak hadir):
                     </label>
-                    @php
-                        $assignedList = ($report->is_exam_session && $report->proctors->count() > 0)
-                            ? $report->proctors
-                            : $report->schedule->aspraks;
-
-                        $asprakPlaceholder = $assignedList->count() > 0
-                            ? "Contoh:\n" . $assignedList->map(fn($a) => $a->name . ' (' . $a->nim_nip . ')')->join("\n")
-                            : "Contoh:\nNama Asisten Praktikum (NIM)";
-                    @endphp
                     <textarea name="present_asprak" id="present_asprak_input" rows="3"
-                              placeholder="{{ $asprakPlaceholder }}"
-                              class="w-full max-w-lg px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-[#08244B]">{{ old('present_asprak', $report->present_asprak) }}</textarea>
+                              placeholder="Contoh: Nama Asisten (NIM) - Tidak Hadir (Sakit)"
+                              class="w-full max-w-xl px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-[#08244B]">{{ $initialAsprakValue }}</textarea>
                     <div class="mt-1.5">
                         <button type="button" onclick="toggleAsprakEdit(false)"
                                 class="px-3 py-1 rounded bg-[#08244B] text-white text-[11px] font-bold cursor-pointer">
@@ -185,7 +190,7 @@
                     `<p>Asisten Praktikum ${i + 1}: <span class="font-normal">${line.trim()}</span></p>`
                 ).join('');
             } else {
-                displayBox.innerHTML = `<p class="text-slate-400 italic">Belum ada asisten praktikum / pengawas yang dicatat hadir (Klik Edit untuk mengisi).</p>`;
+                displayBox.innerHTML = `<p class="text-slate-400 italic">Tidak ada asisten praktikum yang tercatat.</p>`;
             }
             editBox.classList.add('hidden');
             displayBox.classList.remove('hidden');
