@@ -1,64 +1,66 @@
-<<<<<<< HEAD
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+<div align="center">
+  <img src="public/images/logo-asisku.png" alt="Logo ASISKU" width="160" />
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+  <h1>ASISKU (Asisten Praktikum-Ku)</h1>
+  <p>
+    <strong>Sistem Informasi Manajemen Administrasi & Monitoring Praktikum Terpadu</strong><br />
+    Fakultas Ilmu Komputer (FILKOM) — Universitas Brawijaya
+  </p>
 
-## About Laravel
+  <p>
+    <a href="https://asiskupengembangan-aplikasi-web-2026-production.up.railway.app">
+      <img src="https://img.shields.io/badge/Live_Demo-Railway-0B0D0E?style=for-the-badge&logo=railway&logoColor=white" alt="Live Demo Railway" />
+    </a>
+    <img src="https://img.shields.io/badge/Laravel-12-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 12" />
+    <img src="https://img.shields.io/badge/PHP-8.2+-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.2+" />
+    <img src="https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS" />
+    <img src="https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL" />
+  </p>
+</div>
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 📌 Latar Belakang
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+**ASISKU** adalah aplikasi web yang dirancang untuk memusatkan seluruh alur administrasi kegiatan praktikum di lingkungan **FILKOM UB**. Sebelumnya, pencatatan presensi praktikan, pengisian berita acara per pertemuan, distribusi RPS dan modul ajar, hingga penjadwalan pengawas UTP/UAP sering kali tersebar di berbagai dokumen terpisah. Melalui ASISKU, **Dosen Koordinator**, **Koordinator Asisten Praktikum (Co. Asprak)**, dan **Asisten Praktikum (Asprak)** dapat berkolaborasi dalam satu ekosistem terintegrasi secara *real-time*.
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## ✨ Fitur Utama Berdasarkan Peran (Role-Based Access Control)
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+| Peran (Role) | Hak Akses & Fitur Utama |
+| :--- | :--- |
+| **Dosen Koordinator** | • Dashboard ringkasan kelas berjalan & notifikasi berita acara baru (`badgeCount`).<br>• Manajemen penuh **Jadwal Praktikum** (Tambah, Edit, Hapus kelas & *plotting* Asprak).<br>• **Monitoring** keterlaksanaan praktikum tiap pekan & pemberian **Feedback Dosen** pada berita acara.<br>• Melihat distribusi pengawas UTP/UAP & mengunduh rekap berita acara PDF. |
+| **Koordinator Asprak** | • Menyunting jadwal praktikum dan memantau status pelaksanaan tiap kelas.<br>• Mengunggah & mengelola dokumen **RPS dan Bahan Ajar** mingguan.<br>• **Generator Acak Pengawas & Ruangan UTP/UAP** otomatis (berpasangan & anti-bentrok kelas sendiri). |
+| **Asisten Praktikum** | • Dashboard jadwal praktikum terdekat & pengumuman tugas pengawasan UTP/UAP.<br>• Pengisian **Berita Acara** & **Presensi Praktikan** dengan kalkulasi otomatis persentase kehadiran ($\ge 80\%$ hijau, $< 80\%$ merah).<br>• Kunci akses otomatis (*time-lock*) untuk formulir berita acara UTP/UAP sebelum jam ujian dimulai.<br>• Ekspor rekap berita acara & daftar hadir resmi ke format **PDF**. |
 
-## Laravel Sponsors
+---
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## 🛠️ Tech Stack & Arsitektur
 
-### Premium Partners
+* **Backend Framework:** Laravel 12 (PHP MVC Architecture)
+* **Frontend & Styling:** Laravel Blade, Tailwind CSS, Vanilla JavaScript
+* **Database:** MySQL (9 tabel terelasi: `users`, `courses`, `course_schedules`, `schedule_aspraks`, `weekly_materials`, `students`, `session_reports`, `exam_proctors`, `attendances`)
+* **Document Generator:** `barryvdh/laravel-dompdf`
+* **Deployment & CI/CD:** GitHub + Railway Cloud (Auto-Deploy)
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+---
 
-## Contributing
+## 🔑 Akun Demo (Seeded Data)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Aplikasi dapat diakses langsung melalui tautan **[Live Deployment Railway](https://asiskupengembangan-aplikasi-web-2026-production.up.railway.app)** menggunakan kredensial pengujian berikut:
 
-## Code of Conduct
+| Peran | Username | Password |
+| :--- | :--- | :--- |
+| **Asisten Praktikum** | `hikmal_asprak` | `password123` |
+| **Dosen Koordinator** | `dosen_pemdas` | `password123` |
+| **Koordinator Asprak** | `koor_pemdas` | `password123` |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## 🚀 Instalasi Lokal (Local Setup)
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-=======
-# ASISKU_Pengembangan-Aplikasi-Web-2026
-Pengerjaan Tugas Akhir Mata Kuliah Pengembangan Aplikasi Web (2026)
->>>>>>> 5e0a6860c6b77b41fc1d243dedc88619f1725f93
+1. **Clone repositori ini:**
+   ```bash
+   git clone [https://github.com/Hikmal7cyber/ASISKU_Pengembangan-Aplikasi-Web-2026.git](https://github.com/Hikmal7cyber/ASISKU_Pengembangan-Aplikasi-Web-2026.git)
+   cd ASISKU_Pengembangan-Aplikasi-Web-2026
