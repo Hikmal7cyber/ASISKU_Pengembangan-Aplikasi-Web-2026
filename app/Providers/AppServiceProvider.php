@@ -19,7 +19,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        if (config('app.env') === 'production') {
+        if (!in_array(request()->getHost(), ['localhost', '127.0.0.1', 'asisku.test'])) {
             URL::forceScheme('https');
         }
 
